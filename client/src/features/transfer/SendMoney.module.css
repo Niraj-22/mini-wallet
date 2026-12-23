@@ -1,0 +1,19 @@
+.form {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1.5rem 1.25rem;
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.fields {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+@media (min-width: 64rem) {
+  .form {
+    padding: 2rem;
+  }
+}

@@ -1,0 +1,17 @@
+.error {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  max-width: 30rem;
+  padding: 1.5rem 0;
+}
+
+.title {
+  font-size: var(--text-title);
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.error button {
+  margin-top: 1rem;
+}

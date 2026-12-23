@@ -1,0 +1,86 @@
+.history {
+  min-width: 0;
+}
+
+/* Lines the heading up with the one in the form. */
+@media (min-width: 48rem) {
+  .history {
+    padding-top: 1.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .history {
+    padding-top: 2rem;
+  }
+}
+
+.day {
+  padding: 1.5rem 0 0.5rem;
+  border-bottom: 2px solid var(--ink);
+  font-size: var(--text-body);
+  font-weight: 650;
+}
+
+.row {
+  display: grid;
+  grid-template: 'avatar description amount' 'avatar time amount' / auto 1fr auto;
+  align-items: center;
+  column-gap: 0.875rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.3;
+}
+
+.row > :first-child {
+  grid-area: avatar;
+}
+
+.description {
+  grid-area: description;
+  font-weight: 550;
+}
+
+.time {
+  grid-area: time;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.amount {
+  grid-area: amount;
+  font-size: var(--text-large);
+  font-stretch: 108%;
+  font-weight: 600;
+}
+
+.amount[data-type='received'] {
+  color: var(--positive);
+}
+
+.empty {
+  max-width: 28rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 2px solid var(--ink);
+}
+
+.emptyTitle {
+  margin-bottom: 0.25rem;
+  font-size: var(--text-large);
+  font-weight: 650;
+}
+
+.placeholders {
+  margin-top: 1.5rem;
+  border-top: 2px solid var(--line);
+}
+
+.placeholder {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}

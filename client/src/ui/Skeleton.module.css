@@ -1,0 +1,14 @@
+.skeleton {
+  display: inline-block;
+  max-width: 100%;
+  border-radius: 3px;
+  background: var(--ink);
+  opacity: 0.12;
+  animation: breathe 900ms ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.06;
+  }
+}

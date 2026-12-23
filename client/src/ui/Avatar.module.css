@@ -1,0 +1,14 @@
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--avatar-size, 2.5rem);
+  height: var(--avatar-size, 2.5rem);
+  border-radius: 4px;
+  background: var(--avatar-colour, var(--avatar-person));
+  color: var(--ink);
+  font-size: var(--text-large);
+  font-stretch: 115%;
+  font-weight: 650;
+  line-height: 1;
+}

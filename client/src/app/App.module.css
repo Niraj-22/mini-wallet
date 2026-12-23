@@ -1,0 +1,16 @@
+.columns {
+  display: grid;
+  gap: 3rem;
+  max-width: 90rem;
+  padding: 1.5rem var(--gutter) 7rem;
+}
+
+@media (min-width: 48rem) {
+  .columns {
+    grid-template-columns: minmax(20rem, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: clamp(2rem, 5vw, 5rem);
+    /* Leaves room for labels that sit below the bar. */
+    padding-top: 5rem;
+  }
+}
