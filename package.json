@@ -1,0 +1,44 @@
+{
+  "name": "mini-wallet",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"tsx watch server/src/main.ts\" \"vite\"",
+    "build": "npm run typecheck && vite build",
+    "start": "tsx server/src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/anek-latin": "^5.3.1",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.16"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/supertest": "^7.2.1",
+    "@vitejs/plugin-react": "^6.4.0",
+    "concurrently": "^10.1.0",
+    "jsdom": "^29.1.1",
+    "supertest": "^7.3.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
