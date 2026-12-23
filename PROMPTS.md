@@ -54,3 +54,33 @@ Claude then wrote a first plan. It was not approved; the next prompt followed.
 > Think through the architecture before implementation, keep the code clean, and ensure every assignment requirement works end-to-end. Do not leave placeholder functionality or incomplete features. Test the complete application before considering it finished.
 
 **Outcome:** A second plan with a layered architecture, wider tests, and an interface built around one shared ₹4,000. The owner approved it.
+
+## 3. Working in parallel
+
+> Since this is a time-sensitive assignment, prioritize parallel execution and speed without compromising code quality.
+>
+> Spawn multiple specialized subagents and divide the work into independent tasks:
+> - Agent 1: Backend architecture, APIs, validation, transfer logic and idempotency.
+> - Agent 2: Frontend UI/UX, dashboard, wallet and transaction components.
+> - Agent 3: Automated tests, edge cases, API integration and verification.
+> - Main agent: Coordinate subagents, establish shared interfaces/contracts, integrate everything and resolve conflicts.
+>
+> Follow a strict Test-Driven Development (TDD) approach:
+> 1. Write tests before implementing functionality.
+> 2. Implement the minimum code required to pass tests.
+> 3. Refactor while keeping all tests green.
+> 4. Run integration and end-to-end tests after merging.
+>
+> Work on independent modules in parallel wherever possible. Avoid conflicting file modifications. Define API contracts and shared data structures early.
+>
+> Prioritize core functionality first, then UI polish and bonus features. Do not waste time overengineering.
+>
+> Continuously run tests, catch integration issues early, and ensure the final application works end-to-end.
+>
+> **Important:** Do not just describe the plan. Start spawning subagents and executing the implementation immediately. Keep me updated on completed tasks, failing tests, and integration progress.
+
+> remove the co authored attribution from the commits
+
+> spawn the three subagents right now parralely and speed up
+
+**Outcome:** The main agent froze `shared/contracts.ts`, the `createWalletApp()` signature and the accessible names used by the interface. Three agents then worked at the same time in separate folders. The attribution line was removed from the existing commits and left out of later ones.
