@@ -84,3 +84,21 @@ Claude then wrote a first plan. It was not approved; the next prompt followed.
 > spawn the three subagents right now parralely and speed up
 
 **Outcome:** The main agent froze `shared/contracts.ts`, the `createWalletApp()` signature and the accessible names used by the interface. Three agents then worked at the same time in separate folders. The attribution line was removed from the existing commits and left out of later ones.
+
+The agents finished with:
+
+- **Backend:** all endpoints, with 82 unit tests.
+- **Frontend:** the full interface, with 82 client tests.
+- **Tests:** 95 API tests and 12 browser tests.
+
+## 4. Review and demo
+
+> give me a progress update on all three agents
+
+> give me an update on the frontend and test agents
+
+> run the browser tests and show me the screenshots
+
+> I want to start the demonstartion run the application and let me know the port number
+
+**Outcome:** The main agent reviewed the code and screenshots. An early build had a balance bar that did not fill the page, which the frontend agent had already fixed in newer code. The review also found notifications covering transaction amounts, and the frontend agent moved them. The app was then served on port 3000 for the demo.
