@@ -38,6 +38,7 @@ A rejected request changes no balance.
 - This holds even if the second request has a different body.
 - Replayed responses also carry `Idempotency-Replayed: true`.
 - A request without a key cannot be remembered.
+- If a client disconnects before its request is fully sent, or the server fails unexpectedly (500), the key is not used up.
 
 ### `GET /api/users/:id/transactions`
 
