@@ -102,3 +102,7 @@ The agents finished with:
 > I want to start the demonstartion run the application and let me know the port number
 
 **Outcome:** The main agent reviewed the code and screenshots. An early build had a balance bar that did not fill the page, which the frontend agent had already fixed in newer code. The review also found notifications covering transaction amounts, and the frontend agent moved them. The app was then served on port 3000 for the demo.
+
+> it is finished now go ahead and commit everything and let me know the repo name I should add on github and add that remote over here
+
+**Outcome:** The final build passed 259 unit, API and client tests and 12 browser tests. Status codes, a replay and two parallel sends were also checked with `curl`. The screenshots were retaken and everything was committed.
