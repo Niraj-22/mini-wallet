@@ -88,6 +88,12 @@ What changed after the first in-memory version, what it was like before, and why
 - **Why:** With 60 transfers between the same two people on a busy computer, some waited over 5 seconds and got 503. Nothing was lost: no money moved and the keys stayed usable. Shorter locks make that queue move faster.
 - **Remaining limit:** Transfers that share a person still run one at a time. That is what prevents double spending.
 
+### 12. Clean stop
+
+- **Before:** The hosting service's stop signal never reached the app, because `npm start` ran it through a wrapper. It was killed after 15 seconds.
+- **Now:** Node runs directly, finishes transfers in progress and exits by itself.
+- **Why:** Found by stopping the app in a Linux container, the way a host does on every deploy. Money was never at risk, because an unfinished transfer is undone.
+
 ## Left for later
 
 | Idea | Why not now |

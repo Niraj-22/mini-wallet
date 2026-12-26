@@ -5,7 +5,8 @@ services:
     runtime: node
     plan: free
     buildCommand: npm ci && npm run build
-    startCommand: npm start
+    # Not `npm start`, because npm does not reliably pass on the signal to stop.
+    startCommand: node --import tsx server/src/main.ts
     healthCheckPath: /api/health
     autoDeployTrigger: checksPass
     envVars:

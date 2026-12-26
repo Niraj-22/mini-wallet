@@ -1,6 +1,8 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { createTestDatabase } from '../support/database';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -23,5 +25,31 @@ describe('starting the server', () => {
     expect(stderr).toMatch(message);
     expect(stderr).not.toContain('hidden-password');
     expect(status).toBe(1);
+  });
+});
+
+describe('stopping the server', () => {
+  // Windows ends processes without a signal they could react to.
+  it.skipIf(process.platform === 'win32')('exits cleanly on SIGTERM while a tab is connected', async () => {
+    const database = await createTestDatabase();
+    const port = 41_873;
+    const server = spawn(process.execPath, ['--import', 'tsx', 'server/src/main.ts'], {
+      cwd: ROOT,
+      env: { ...process.env, DATABASE_URL: database.url, PORT: String(port) },
+      stdio: 'ignore',
+    });
+    try {
+      const stream = await vi.waitFor(() => fetch(`http://localhost:${port}/api/events`), { timeout: 10_000 });
+      expect(stream.status).toBe(200);
+      stream.body!.getReader().read().catch(() => {});
+
+      const stoppedAt = Date.now();
+      server.kill('SIGTERM');
+      expect(await once(server, 'exit')).toEqual([0, null]);
+      expect(Date.now() - stoppedAt).toBeLessThan(5_000);
+    } finally {
+      server.kill('SIGKILL');
+      await database.drop();
+    }
   });
 });
