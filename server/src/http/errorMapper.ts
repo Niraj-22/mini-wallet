@@ -47,7 +47,8 @@ export const handleErrors: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
   const { status, body } = toErrorResponse(error);
-  if (status >= 500) console.error(error);
+  // An outage fails every request, so one line each is enough. Anything else needs its stack trace.
+  if (status >= 500) console.error(error instanceof StorageUnavailableError ? error.message : error);
   res.status(status).json(body);
 };
 

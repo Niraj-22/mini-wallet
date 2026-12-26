@@ -32,6 +32,13 @@ Checks run in this order, and the first failure wins:
 
 A rejected request changes no balance.
 
+Two answers are never remembered against a key, so the same key can be tried again:
+
+| Situation | Status | Code |
+|---|---|---|
+| Over 120 transfers a minute from one address | 429 | `TOO_MANY_REQUESTS` |
+| Database unreachable (any endpoint) | 503 | `SERVICE_UNAVAILABLE` |
+
 **Idempotency**
 
 - The first response to a key is final, whether it succeeded or failed. Sending the key again returns the same status and body, and moves no money.
@@ -48,13 +55,17 @@ A rejected request changes no balance.
 
 Server-sent events. A `changed` event follows every successful transfer. It carries no wallet data; clients refetch.
 
+### `GET /api/health`
+
+`200` with `{ "status": "ok" }` while the server is running. It does not check the database.
+
 ## Frontend
 
 - "Acting as" selector at the top, stored in the URL as `?user=u2`, so each tab has its own user.
 - All four balances, with their total.
 - Send form with receiver and amount.
 - The acting user's transaction history.
-- Other tabs update within 3 seconds without reloading: SSE when the tab is visible, polling every 2 seconds otherwise.
+- Other tabs update within 3 seconds without reloading: SSE when the tab is visible, polling every 2 seconds otherwise. A tab hidden for over 10 minutes stops polling until it is shown.
 
 ## Edge cases
 
@@ -77,16 +88,18 @@ Known limit: JSON parsing turns `1.0000000000000001` into `1` before our code se
 
 - Two ₹800 sends at once from ₹1,000: exactly one succeeds.
 - Many parallel requests with one key: one transfer, identical responses.
+- All of this also holds for two servers sharing one database.
+- Transfers in opposite directions at the same moment do not deadlock.
 - Transfers created in the same millisecond keep a stable newest-first order.
 
 ### Frontend
 
 - Double-clicking Send cannot send twice.
-- If no definite answer arrives (network error, 10-second timeout, 5xx), the form locks and offers Retry with the same key. This survives a reload.
+- If no definite answer arrives (network error, 10-second timeout, 429, 5xx), the form locks and offers Retry with the same key. This survives a reload.
 - Responses for a previously selected user are ignored.
 - An invalid `?user=` falls back to Asha.
-- Live updates recover by themselves after a server restart.
+- Live updates recover by themselves after a server restart. Balances, history and used keys are kept.
 
 ## Out of scope
 
-Login, persistence, more than one server process, other currencies, deployment.
+Login, live updates across several servers, paged history, other currencies.

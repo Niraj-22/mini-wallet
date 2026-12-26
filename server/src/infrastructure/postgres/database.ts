@@ -28,7 +28,11 @@ export async function query<Row extends pg.QueryResultRow>(
 }
 
 /** Runs work in one transaction: all of it is saved, or none. */
-export async function inTransaction<T>(pool: pg.Pool, work: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+export async function inTransaction<T>(
+  pool: pg.Pool,
+  work: (client: pg.PoolClient) => Promise<T>,
+  begin = 'BEGIN',
+): Promise<T> {
   const client = await pool.connect().catch((error: unknown) => {
     throw describeFailure(error);
   });
@@ -37,7 +41,7 @@ export async function inTransaction<T>(pool: pg.Pool, work: (client: pg.PoolClie
   client.on('error', ignore);
   let broken = false;
   try {
-    await query(client, 'BEGIN');
+    await query(client, begin);
     const result = await work(client);
     await query(client, 'COMMIT');
     return result;
@@ -55,5 +59,8 @@ export async function inTransaction<T>(pool: pg.Pool, work: (client: pg.PoolClie
 function describeFailure(error: unknown): unknown {
   // Errors that did not come from Postgres itself are connection problems.
   const temporary = !(error instanceof pg.DatabaseError) || TEMPORARY.test(error.code ?? '');
-  return temporary ? new StorageUnavailableError('The database is unavailable.', { cause: error }) : error;
+  if (!temporary) return error;
+  const { code, message } = error as NodeJS.ErrnoException;
+  const reason = [code, message].filter(Boolean).join(' ');
+  return new StorageUnavailableError(`Database unavailable: ${reason}`, { cause: error });
 }

@@ -127,6 +127,26 @@ describe('live updates', () => {
     expect(FakeEventSource.latest).not.toBe(first);
   });
 
+  it('stops polling after 10 hidden minutes, and catches up when visible', async () => {
+    await renderLive();
+    await changeVisibility('hidden');
+    await advance(9 * 60_000);
+    const stillPolling = userReads();
+    await advance(4_100);
+    expect(userReads()).toBeGreaterThan(stillPolling);
+
+    await advance(60_000);
+    const paused = userReads();
+    await advance(5 * 60_000);
+    expect(userReads()).toBe(paused);
+
+    await changeVisibility('visible');
+    expect(userReads()).toBe(paused + 1);
+    await changeVisibility('hidden');
+    await advance(2_100);
+    expect(userReads()).toBe(paused + 2);
+  });
+
   it('recreates a stream that was refused', async () => {
     await renderLive();
     const first = FakeEventSource.latest;

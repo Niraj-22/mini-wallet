@@ -4,6 +4,11 @@ export interface Config {
   trustedProxies: number;
 }
 
+/** A setting is missing or wrong. The message says how to fix it. */
+export class ConfigError extends Error {
+  override readonly name = 'ConfigError';
+}
+
 /** Reads settings from the environment, and from a `.env` file when there is one. */
 export function loadConfig(): Config {
   try {
@@ -11,9 +16,16 @@ export function loadConfig(): Config {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
-  const { DATABASE_URL, PORT, TRUSTED_PROXIES } = process.env;
-  if (!DATABASE_URL) {
-    throw new Error('DATABASE_URL is not set. Copy .env.example to .env, or set it in your hosting dashboard.');
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new ConfigError('DATABASE_URL is not set. Copy .env.example to .env, or set it in your hosting dashboard.');
   }
-  return { databaseUrl: DATABASE_URL, port: Number(PORT || 3000), trustedProxies: Number(TRUSTED_PROXIES || 0) };
+  return { databaseUrl, port: wholeNumber('PORT', 3000), trustedProxies: wholeNumber('TRUSTED_PROXIES', 0) };
+}
+
+function wholeNumber(name: string, fallback: number): number {
+  const text = process.env[name];
+  if (!text) return fallback;
+  if (!/^\d+$/.test(text)) throw new ConfigError(`${name} must be a whole number, not "${text}".`);
+  return Number(text);
 }

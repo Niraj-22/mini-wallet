@@ -8,7 +8,8 @@ import { inTransaction, query } from './database.ts';
 const USER_COLUMNS = 'id, name, balance_paise AS "balancePaise"';
 
 /** Well under the client's 10-second limit, so a stuck transfer is undone before the client gives up. */
-const TIME_LIMITS = `
+const BEGIN = `
+  BEGIN;
   SET LOCAL lock_timeout = '5s';
   SET LOCAL statement_timeout = '5s';
   SET LOCAL idle_in_transaction_session_timeout = '5s'`;
@@ -45,10 +46,11 @@ export class PostgresWallet implements WalletReader, UnitOfWork {
 
   async run<T>(work: (transaction: WalletTransaction) => Promise<T>): Promise<T> {
     const afterCommit: (() => void)[] = [];
-    const result = await inTransaction(this.pool, async (client) => {
-      await query(client, TIME_LIMITS);
-      return work(new PostgresTransaction(client, afterCommit));
-    });
+    const result = await inTransaction(
+      this.pool,
+      (client) => work(new PostgresTransaction(client, afterCommit)),
+      BEGIN,
+    );
     for (const action of afterCommit) action();
     return result;
   }
@@ -95,10 +97,15 @@ class PostgresTransaction implements WalletTransaction {
     ]);
   }
 
+  /** One statement, because every round trip here keeps other transfers waiting for the locks. */
   async saveBalances(...users: User[]): Promise<void> {
-    for (const { id, balancePaise } of users) {
-      await query(this.client, 'UPDATE accounts SET balance_paise = $2 WHERE id = $1', [id, balancePaise]);
-    }
+    await query(
+      this.client,
+      `UPDATE accounts SET balance_paise = changed.balance_paise
+         FROM unnest($1::text[], $2::integer[]) AS changed (id, balance_paise)
+        WHERE accounts.id = changed.id`,
+      [users.map((user) => user.id), users.map((user) => user.balancePaise)],
+    );
   }
 
   async addTransfer({ id, fromUserId, toUserId, amountPaise, createdAt }: Transfer): Promise<void> {

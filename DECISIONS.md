@@ -1,5 +1,7 @@
 # Decision log
 
+Decisions 8 and 10 describe the first, in-memory version; 15 and 16 replace them. [IMPROVEMENTS.md](IMPROVEMENTS.md) explains what changed since.
+
 "Confirmed" decisions were put to the project owner with their trade-offs. "Builder" decisions were made during planning or implementation.
 
 ## 1. TypeScript, Express, React and Vite (confirmed)
@@ -48,7 +50,7 @@
 - **Choice:** Convert to integer paise on the way in and to rupees on the way out. Nothing in between uses decimals.
 - **Trade-off:** Conversion code at the edge. A decimal library would also work but adds a dependency.
 
-## 8. Atomic transfers come from synchronous code, not locks (builder)
+## 8. Atomic transfers come from synchronous code, not locks (builder, replaced by 16)
 
 - **Context:** Node runs one piece of JavaScript at a time. Requests can only interleave at an `await`.
 - **Choice:** Key lookup, validation, both balance changes, history and key storage run in one synchronous call. Store interfaces are synchronous to enforce this.
@@ -60,7 +62,7 @@
 - **Choice:** Cheapest and most general checks first. The full order is in `SPEC.md`.
 - **Trade-off:** Only the first problem is reported.
 
-## 10. Idempotency keys are global and never expire (builder)
+## 10. Idempotency keys are global and never expire (builder, storage replaced by 15)
 
 - **Context:** There is no login, so a key cannot be tied to a verified caller.
 - **Choice:** One key space for the life of the process.
@@ -87,3 +89,27 @@
 - **Context:** The brief asked for a premium look that avoids generic dashboards.
 - **Choice:** One bar shows the whole ₹4,000 split by who holds it, and doubles as the balance list. Each person has an Indian banknote colour, which also tints their tab.
 - **Trade-off:** A bar gives small shares little room, so phones use one row per person.
+
+## 15. Postgres on Neon (confirmed)
+
+- **Context:** The app is to be deployed for free. Render's free plan wipes local files and restarts at any time.
+- **Options:** Postgres on Neon; Postgres on Render; a SQLite file.
+- **Choice:** Neon. Docker runs the same database locally and in tests.
+- **Trade-off:** A second account to manage, and a slower first query after 5 idle minutes.
+
+## 16. Row locks inside one transaction (builder)
+
+- **Options:** Lock both rows; serializable transactions with retries; a single conditional update.
+- **Choice:** Lock both accounts in id order, then check and change them. The key is claimed in the same transaction.
+- **Trade-off:** Transfers that share a person wait for each other. Serializable transactions would need retry code, and a conditional update could not tell an unknown user from a low balance.
+
+## 17. Plain SQL with `pg`, no ORM (builder)
+
+- **Choice:** SQL in one file, and numbered migration files.
+- **Trade-off:** Row types are declared by hand. The locking, which matters most here, stays easy to see.
+
+## 18. Use Neon's direct connection string (builder)
+
+- **Context:** Neon also offers a pooled address, meant for many short-lived servers.
+- **Choice:** Direct. This is one long-running server with its own pool of 10 connections, and migrations need a direct connection.
+- **Trade-off:** Running many servers would call for the pooled address.

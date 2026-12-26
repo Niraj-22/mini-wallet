@@ -106,7 +106,7 @@ describe('when something fails', () => {
   });
 
   it('answers 503 while the database is unreachable, and stays healthy itself', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const app = appOn('postgres://nobody:secret-password@127.0.0.1:1/none');
     const answers = [
       await request(app).get('/api/users'),
@@ -118,6 +118,9 @@ describe('when something fails', () => {
       expect(answer.text).not.toMatch(/ECONNREFUSED|secret-password|127\.0\.0\.1/);
     }
     expect((await request(app).get('/api/health')).status).toBe(200);
+    // One line per failed request, with the reason but not the password.
+    expect(log.mock.calls).toEqual(answers.map(() => [expect.stringMatching(/^Database unavailable: .*ECONNREFUSED.*$/)]));
+    expect(JSON.stringify(log.mock.calls)).not.toContain('secret-password');
   });
 
   it('recovers after the database drops every connection', async () => {

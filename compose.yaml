@@ -6,7 +6,8 @@ services:
       POSTGRES_USER: wallet
       POSTGRES_PASSWORD: wallet
       POSTGRES_DB: wallet
-    command: postgres -c max_connections=300
+    # Not waiting for the disk makes tests faster. A crash could lose the last moments, which is fine locally.
+    command: postgres -c max_connections=300 -c synchronous_commit=off
     ports:
       - '127.0.0.1:5433:5432'
     volumes:
