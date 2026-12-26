@@ -106,3 +106,26 @@ The agents finished with:
 > it is finished now go ahead and commit everything and let me know the repo name I should add on github and add that remote over here
 
 **Outcome:** The final build passed 259 unit, API and client tests and 12 browser tests. Status codes, a replay and two parallel sends were also checked with `curl`. The screenshots were retaken and everything was committed.
+
+## 5. Push and hosting
+
+> yes do it and tell me can we deploy this for free?
+
+**Outcome:** The first version was pushed to GitHub. Claude recommended Render, and warned that in-memory balances would reset there.
+
+## 6. A real database
+
+> before we push and deploy lets replace the in memory with actual database and now since the time constraint is gone we can improve the codebase identify the key points which can help us improve this in short term priority
+
+**Outcome:** Claude listed six improvements in priority order and asked two questions.
+
+| Question | Answer |
+|---|---|
+| Which database? | Postgres on Neon |
+| How much of the list? | Items 1 to 5; paged history later |
+
+> Hey bro, I will be away for few hours. [...] You go on, continue with all the testing flow of this and add the database, test it out, and once it is completed, if you still found any few pointers which can improve the code base, perform that, but just make sure you have a log of it mentioned somewhere that we have added this thing earlier, it was like this, and why we took that decision. [...]
+
+(Shortened: the rest covered which actions Claude could approve by itself.)
+
+**Outcome:** The wallet moved to Postgres on the `feat/postgres` branch. Changes are explained in [IMPROVEMENTS.md](IMPROVEMENTS.md). Nothing was deployed.

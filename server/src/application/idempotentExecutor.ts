@@ -1,20 +1,25 @@
-import type { IdempotencyStore } from './ports.ts';
+import type { StoredResponse, UnitOfWork, WalletTransaction } from './ports.ts';
 
-/** Runs an operation at most once per key. The first result is final. */
-export class IdempotentExecutor<Result extends NonNullable<unknown>> {
-  private readonly store: IdempotencyStore<Result>;
+/** Runs an operation at most once per key. The first response is final. */
+export class IdempotentExecutor {
+  private readonly unitOfWork: UnitOfWork;
 
-  constructor(store: IdempotencyStore<Result>) {
-    this.store = store;
+  constructor(unitOfWork: UnitOfWork) {
+    this.unitOfWork = unitOfWork;
   }
 
-  /** The operation must be synchronous. If it throws, the key is not remembered. */
-  execute(key: string, operation: () => Result): { result: Result; replayed: boolean } {
-    const remembered = this.store.find(key);
-    if (remembered !== undefined) return { result: remembered, replayed: true };
+  /** The key and the operation's changes are saved together. If the operation throws, neither is. */
+  execute(
+    key: string,
+    operation: (transaction: WalletTransaction) => Promise<StoredResponse>,
+  ): Promise<{ response: StoredResponse; replayed: boolean }> {
+    return this.unitOfWork.run(async (transaction) => {
+      const remembered = await transaction.claimKey(key);
+      if (remembered) return { response: remembered, replayed: true };
 
-    const result = operation();
-    this.store.save(key, result);
-    return { result, replayed: false };
+      const response = await operation(transaction);
+      await transaction.completeKey(key, response);
+      return { response, replayed: false };
+    });
   }
 }

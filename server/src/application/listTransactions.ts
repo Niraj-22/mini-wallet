@@ -1,17 +1,16 @@
+import { userNotFound } from '../domain/errors.ts';
 import type { Transfer } from '../domain/transfer.ts';
-import type { AccountStore, TransferStore } from './ports.ts';
-import { requireUser } from './requireUser.ts';
+import type { WalletReader } from './ports.ts';
 
 export class ListTransactions {
-  private readonly accounts: AccountStore;
-  private readonly transfers: TransferStore;
+  private readonly wallet: WalletReader;
 
-  constructor(accounts: AccountStore, transfers: TransferStore) {
-    this.accounts = accounts;
-    this.transfers = transfers;
+  constructor(wallet: WalletReader) {
+    this.wallet = wallet;
   }
 
-  execute(userId: string): Transfer[] {
-    return this.transfers.listByUser(requireUser(this.accounts, userId).id);
+  async execute(userId: string): Promise<Transfer[]> {
+    if (!(await this.wallet.findUser(userId))) throw userNotFound();
+    return this.wallet.listTransfers(userId);
   }
 }

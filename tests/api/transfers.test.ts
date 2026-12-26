@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ApiErrorCode } from '@shared/contracts';
-import { createWalletApp } from '../../server/src/createWalletApp';
+import { createTestApp } from '../support/walletApp.ts';
 import {
   expectBalances,
   expectError,
@@ -13,8 +13,8 @@ import {
 } from './support';
 
 let app: Express;
-beforeEach(() => {
-  app = createWalletApp();
+beforeEach(async () => {
+  app = await createTestApp();
 });
 
 async function expectNothingMoved() {

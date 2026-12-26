@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import type { ApiErrorCode, ApiErrorDto } from '../../../shared/contracts.ts';
+import { StorageUnavailableError } from '../application/ports.ts';
 import { WalletError, type WalletErrorCode } from '../domain/errors.ts';
 
 /** A problem with the HTTP request itself. The message is safe to show to the user. */
@@ -26,6 +27,9 @@ export function toErrorResponse(error: unknown): { status: number; body: ApiErro
     return errorResponse(WALLET_ERROR_STATUS[error.code], error.code, error.message);
   }
   if (error instanceof HttpError) return errorResponse(error.status, error.code, error.message);
+  if (error instanceof StorageUnavailableError) {
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'The wallet is unavailable right now. Please try again shortly.');
+  }
   if (isClientError(error)) {
     return errorResponse(400, 'INVALID_REQUEST', 'The request could not be read. Send valid JSON of at most 10 KB.');
   }
@@ -43,7 +47,8 @@ export const handleErrors: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
   const { status, body } = toErrorResponse(error);
-  if (status >= 500) console.error(error);
+  // An outage fails every request, so one line each is enough. Anything else needs its stack trace.
+  if (status >= 500) console.error(error instanceof StorageUnavailableError ? error.message : error);
   res.status(status).json(body);
 };
 

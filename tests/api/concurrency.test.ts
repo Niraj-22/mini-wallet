@@ -1,11 +1,11 @@
 import type { Response } from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createWalletApp } from '../../server/src/createWalletApp';
+import { createTestApp } from '../support/walletApp.ts';
 import { expectBalances, expectInvariant, getHistory, getUsers, send, toPaise, transfer, withServer } from './support';
 
 describe('concurrency over a listening server', () => {
   it('lets exactly one of two ₹800 sends through', async () => {
-    await withServer(createWalletApp(), async (url) => {
+    await withServer(await createTestApp(), async (url) => {
       const results = await Promise.all([
         send(url, transfer('u1', 'u2', 800)),
         send(url, transfer('u1', 'u3', 800)),
@@ -18,7 +18,7 @@ describe('concurrency over a listening server', () => {
   });
 
   it('makes one transfer from 20 parallel requests with one key', async () => {
-    await withServer(createWalletApp(), async (url) => {
+    await withServer(await createTestApp(), async (url) => {
       const results = await Promise.all(
         Array.from({ length: 20 }, () => send(url, transfer('u1', 'u2', 30), 'shared-key')),
       );
@@ -31,7 +31,7 @@ describe('concurrency over a listening server', () => {
   });
 
   it('keeps the total through many mixed parallel transfers', { timeout: 30_000 }, async () => {
-    await withServer(createWalletApp(), async (url) => {
+    await withServer(await createTestApp(), async (url) => {
       const ids = ['u1', 'u2', 'u3', 'u4', 'u9'];
       const amounts = [0.01, 1.1, 99.99, 333.33, 700, 5000, -5, 1.005, 0];
       const requests = Array.from({ length: 240 }, (_, i) => ({

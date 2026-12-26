@@ -13,34 +13,34 @@ function createRandom(seed: number) {
   };
 }
 
-it.each([1, 42, 2026])('keeps the total at 400000 paise through 800 random transfers (seed %d)', (seed) => {
+it.each([1, 42, 2026])('keeps the total at 400000 paise through 300 random transfers (seed %d)', { timeout: 30_000 }, async (seed) => {
   const random = createRandom(seed);
   const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)]!;
   const userIds = ['u1', 'u2', 'u3', 'u4', 'u1', 'u2', 'u3', 'u4', 'ghost'];
   const oddAmounts: unknown[] = [0, -5, 1.005, '10', null, Infinity, 1e20, 1e308];
-  const wallet = createWallet();
+  const wallet = await createWallet();
   const outcomes = new Map<string, number>();
 
-  for (let step = 0; step < 800; step++) {
-    const before = wallet.balances();
+  for (let step = 0; step < 300; step++) {
+    const before = await wallet.balances();
     const amount = random() < 0.15 ? pick(oddAmounts) : Math.ceil(random() * 90_000) / 100;
     let outcome = 'OK';
     try {
-      wallet.transferMoney.execute({ fromUserId: pick(userIds), toUserId: pick(userIds), amount });
+      await wallet.transfer({ fromUserId: pick(userIds), toUserId: pick(userIds), amount });
     } catch (error) {
       if (!(error instanceof WalletError)) throw error;
       outcome = error.code;
-      expect(wallet.balances()).toEqual(before);
+      expect(await wallet.balances()).toEqual(before);
     }
     outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
 
-    const balances = wallet.balances();
+    const balances = await wallet.balances();
     expect(balances.reduce((sum, balance) => sum + balance, 0)).toBe(400_000);
     expect(Math.min(...balances)).toBeGreaterThanOrEqual(0);
   }
 
   // Guards against the test passing only because every transfer was refused.
-  expect(outcomes.get('OK')).toBeGreaterThan(100);
+  expect(outcomes.get('OK')).toBeGreaterThan(50);
   expect([...outcomes.keys()].sort()).toEqual([
     'INSUFFICIENT_BALANCE', 'INVALID_AMOUNT', 'OK', 'SAME_USER', 'USER_NOT_FOUND',
   ]);

@@ -1,34 +1,42 @@
 import { randomUUID } from 'node:crypto';
 import type { Express } from 'express';
+import type pg from 'pg';
 import { IdempotentExecutor } from './application/idempotentExecutor.ts';
 import { ListTransactions } from './application/listTransactions.ts';
 import { ListUsers } from './application/listUsers.ts';
 import { TransferMoney } from './application/transferMoney.ts';
 import { createHttpApp } from './http/app.ts';
-import type { StoredResponse } from './http/routes/transfers.ts';
 import { InMemoryEventBus } from './infrastructure/eventBus.ts';
-import { InMemoryAccountStore } from './infrastructure/inMemoryAccountStore.ts';
-import { InMemoryIdempotencyStore } from './infrastructure/inMemoryIdempotencyStore.ts';
-import { InMemoryTransferStore } from './infrastructure/inMemoryTransferStore.ts';
-import { seedUsers } from './infrastructure/seed.ts';
+import { PostgresWallet } from './infrastructure/postgres/postgresWallet.ts';
 
 export interface WalletAppOptions {
+  /** Connects to a migrated database. */
+  pool: pg.Pool;
   /** Folder holding the built client. When omitted, only the API is served. */
   clientDir?: string;
+  /** Per client address. */
+  transfersPerMinute?: number;
+  /** How many reverse proxies stand in front, so that client addresses can be read. */
+  trustedProxies?: number;
 }
 
-/** Builds an independent wallet with freshly seeded balances. */
-export function createWalletApp({ clientDir }: WalletAppOptions = {}): Express {
-  const accounts = new InMemoryAccountStore(seedUsers());
-  const transfers = new InMemoryTransferStore();
+export function createWalletApp({
+  pool,
+  clientDir,
+  transfersPerMinute = 120,
+  trustedProxies = 0,
+}: WalletAppOptions): Express {
+  const wallet = new PostgresWallet(pool);
   const events = new InMemoryEventBus();
 
   return createHttpApp({
-    listUsers: new ListUsers(accounts),
-    listTransactions: new ListTransactions(accounts, transfers),
-    transferMoney: new TransferMoney({ accounts, transfers, events, createId: randomUUID, now: () => new Date() }),
-    idempotent: new IdempotentExecutor(new InMemoryIdempotencyStore<StoredResponse>()),
+    listUsers: new ListUsers(wallet),
+    listTransactions: new ListTransactions(wallet),
+    transferMoney: new TransferMoney({ events, createId: randomUUID, now: () => new Date() }),
+    idempotent: new IdempotentExecutor(wallet),
     events,
     clientDir,
+    transfersPerMinute,
+    trustedProxies,
   });
 }

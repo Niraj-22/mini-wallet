@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { API_ROUTES, type TransactionDto, type UserDto } from '../../shared/contracts';
+import { createTestDatabase } from '../support/database';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const LIVE_UPDATE_LIMIT = 3000;
@@ -15,7 +16,10 @@ export class WalletServer {
   private child: ChildProcess | undefined;
   private log = '';
 
-  constructor(readonly port: number) {}
+  constructor(
+    readonly port: number,
+    private readonly databaseUrl: string,
+  ) {}
 
   get url() {
     return `http://localhost:${this.port}`;
@@ -29,7 +33,7 @@ export class WalletServer {
     // Same entry point as `npm start`, without the npm and tsx wrapper processes.
     const child = spawn(process.execPath, ['--import', 'tsx', 'server/src/main.ts'], {
       cwd: ROOT,
-      env: { ...process.env, PORT: String(this.port) },
+      env: { ...process.env, PORT: String(this.port), DATABASE_URL: this.databaseUrl },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     this.child = child;
@@ -84,13 +88,15 @@ async function findFreePort() {
 /** Every test gets a freshly seeded server; pages and API requests use it as their base URL. */
 export const test = base.extend<{ server: WalletServer }>({
   server: async ({}, use) => {
-    const server = new WalletServer(await findFreePort());
+    const database = await createTestDatabase();
+    const server = new WalletServer(await findFreePort(), database.url);
     try {
       await server.start();
       await use(server);
       expect(server.isRunning, 'the server under test stopped by itself').toBe(true);
     } finally {
       await server.stop();
+      await database.drop();
     }
   },
   baseURL: async ({ server }, use) => use(server.url),

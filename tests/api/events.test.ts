@@ -1,7 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { describe, expect, it, vi } from 'vitest';
 import { API_ROUTES, WALLET_CHANGED_EVENT } from '@shared/contracts';
-import { createWalletApp } from '../../server/src/createWalletApp';
+import { createTestApp } from '../support/walletApp.ts';
 import { send, transfer, withServer } from './support';
 
 /** Opens the event stream and counts `changed` events until `use` finishes. */
@@ -42,7 +42,7 @@ async function expectChanges(changes: () => number, count: number) {
 
 describe('GET /api/events', () => {
   it('sends one changed event per successful transfer, to every listener', async () => {
-    await withServer(createWalletApp(), async (url) => {
+    await withServer(await createTestApp(), async (url) => {
       await withEvents(url, async (first) => {
         await withEvents(url, async (second) => {
           expect((await send(url, transfer('u1', 'u2', 10))).status).toBe(201);
@@ -56,7 +56,7 @@ describe('GET /api/events', () => {
   });
 
   it('sends nothing after a failure or a replay', async () => {
-    await withServer(createWalletApp(), async (url) => {
+    await withServer(await createTestApp(), async (url) => {
       await withEvents(url, async (changes) => {
         expect((await send(url, transfer('u1', 'u2', 10), 'k')).status).toBe(201);
         await expectChanges(changes, 1);
@@ -71,7 +71,7 @@ describe('GET /api/events', () => {
   });
 
   it('keeps working after a listener disconnects', async () => {
-    await withServer(createWalletApp(), async (url) => {
+    await withServer(await createTestApp(), async (url) => {
       await withEvents(url, async () => {});
       await withEvents(url, async (changes) => {
         expect((await send(url, transfer('u1', 'u2', 10))).status).toBe(201);

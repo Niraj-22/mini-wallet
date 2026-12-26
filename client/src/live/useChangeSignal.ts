@@ -2,13 +2,15 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { openChangeStream } from './changeStream';
 
 const POLL_INTERVAL_MS = 2_000;
+/** A forgotten tab must not keep the database awake for ever. It catches up as soon as it is shown. */
+const HIDDEN_POLL_LIMIT_MS = 10 * 60_000;
 
 export type StreamState = 'connecting' | 'open' | 'lost';
 
 interface ChangeSignalHandlers {
   /** The wallet has changed, or may have changed unseen. */
   onChange: () => void;
-  /** Called every 2 seconds, with whether the stream is covering us. */
+  /** Called every 2 seconds, except in tabs hidden for over 10 minutes, with whether the stream is covering us. */
   onTick: (streamOpen: boolean) => void;
 }
 
@@ -20,6 +22,7 @@ export function useChangeSignal({ onChange, onTick }: ChangeSignalHandlers): Str
 
   useEffect(() => {
     let open = false;
+    let hiddenSince = document.visibilityState === 'hidden' ? Date.now() : undefined;
     let closeStream: (() => void) | undefined;
 
     const update = (next: StreamState) => {
@@ -43,13 +46,17 @@ export function useChangeSignal({ onChange, onTick }: ChangeSignalHandlers): Str
     };
     const onVisibilityChange = () => {
       disconnect();
-      if (document.visibilityState === 'hidden') return;
+      hiddenSince = document.visibilityState === 'hidden' ? Date.now() : undefined;
+      if (hiddenSince !== undefined) return;
       connect();
       change();
     };
 
     if (document.visibilityState !== 'hidden') connect();
-    const timer = setInterval(() => tick(open), POLL_INTERVAL_MS);
+    const timer = setInterval(() => {
+      if (hiddenSince !== undefined && Date.now() - hiddenSince > HIDDEN_POLL_LIMIT_MS) return;
+      tick(open);
+    }, POLL_INTERVAL_MS);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       clearInterval(timer);

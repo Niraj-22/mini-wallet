@@ -1,14 +1,14 @@
 import type { User } from '../domain/user.ts';
-import type { AccountStore } from './ports.ts';
+import type { WalletReader } from './ports.ts';
 
 export class ListUsers {
-  private readonly accounts: AccountStore;
+  private readonly wallet: WalletReader;
 
-  constructor(accounts: AccountStore) {
-    this.accounts = accounts;
+  constructor(wallet: WalletReader) {
+    this.wallet = wallet;
   }
 
-  execute(): User[] {
-    return this.accounts.list();
+  execute(): Promise<User[]> {
+    return this.wallet.listUsers();
   }
 }

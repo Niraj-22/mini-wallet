@@ -4,7 +4,6 @@ import {
   expectBalances,
   LIVE_UPDATE_LIMIT,
   openAs,
-  SEEDED,
   sendMoney,
   test,
   transactions,
@@ -59,7 +58,7 @@ test('polling alone meets the 3 second limit', async ({ context }) => {
   await expectLiveUpdate(asha, ravi);
 });
 
-test('open tabs recover from a server restart without a reload', async ({ context, server }) => {
+test('open tabs recover from a server restart, with money and history kept', async ({ context, server }) => {
   const [asha, ravi] = [await context.newPage(), await context.newPage()];
   await openAs(asha, 'u1');
   await openAs(ravi, 'u2');
@@ -71,11 +70,15 @@ test('open tabs recover from a server restart without a reload', async ({ contex
   await ravi.waitForTimeout(3000); // Long enough for polls and reconnects to fail.
   await server.start();
 
-  for (const page of [asha, ravi]) {
-    await expectBalances(page, SEEDED, 15_000);
-    await expect(transactions(page)).toHaveCount(0);
+  for (const [page, name] of [[asha, 'Asha'], [ravi, 'Ravi']] as const) {
+    await expect(page.getByText('Live', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expectBalances(page, ['₹750.00', '₹1,250.00', '₹1,000.00', '₹1,000.00']);
+    await expect(transactions(page), `${name} keeps the history`).toHaveCount(1);
     await expectNotReloaded(page);
   }
   // Live updates work again, not just the one refetch.
-  await expectLiveUpdate(asha, ravi);
+  await sendMoney(ravi, 'Asha', '100');
+  await expectBalances(asha, ['₹850.00', '₹1,150.00', '₹1,000.00', '₹1,000.00'], LIVE_UPDATE_LIMIT);
+  await expect(transactions(asha)).toHaveCount(2);
+  await expectNotReloaded(asha);
 });

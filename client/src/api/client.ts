@@ -40,7 +40,8 @@ export async function postTransfer({ key, request }: TransferAttempt): Promise<T
     });
     const body: unknown = await response.json();
     if (response.ok) return { kind: 'sent', transfer: body as TransferDto };
-    if (response.status < 500 && isApiError(body)) return { kind: 'rejected', message: body.error.message };
+    // 429 says nothing about an earlier try with this key, which may have moved the money.
+    if (response.status < 500 && response.status !== 429 && isApiError(body)) return { kind: 'rejected', message: body.error.message };
     return { kind: 'unconfirmed' };
   } catch {
     return { kind: 'unconfirmed' };

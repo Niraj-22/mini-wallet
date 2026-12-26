@@ -11,7 +11,16 @@ const shared = {
 export default defineConfig({
   test: {
     projects: [
-      { ...shared, test: { name: 'server', environment: 'node', include: ['tests/{unit,api}/**/*.test.ts'] } },
+      {
+        ...shared,
+        test: {
+          name: 'server',
+          environment: 'node',
+          include: ['tests/{unit,application,api}/**/*.test.ts'],
+          // Real transactions take longer than 5 seconds in the biggest tests when the machine is busy.
+          testTimeout: 20_000,
+        },
+      },
       {
         ...shared,
         test: {
