@@ -32,6 +32,7 @@ describe('postTransfer', () => {
   });
 
   it.each([
+    ['a 429, because an earlier try may have gone through', () => apiError(429, 'TOO_MANY_REQUESTS', 'Slow down')],
     ['a 5xx', () => apiError(500, 'INTERNAL_ERROR', 'Oops')],
     ['an unreadable 2xx', () => new Response('<html>', { status: 200 })],
     ['an unreadable 4xx', () => new Response('<html>', { status: 404 })],

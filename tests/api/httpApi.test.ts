@@ -7,9 +7,9 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createWalletApp } from '../../server/src/createWalletApp.ts';
+import { createTestApp } from '../support/walletApp.ts';
 
-type App = ReturnType<typeof createWalletApp>;
+type App = Awaited<ReturnType<typeof createTestApp>>;
 
 const validBody = { fromUserId: 'u1', toUserId: 'u2', amount: 100 };
 const send = (app: App, key: string, body: object = validBody) =>
@@ -20,8 +20,8 @@ const balances = async (app: App) =>
   (await request(app).get('/api/users')).body.map((user: { balance: number }) => user.balance);
 
 let app: App;
-beforeEach(() => {
-  app = createWalletApp();
+beforeEach(async () => {
+  app = await createTestApp();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -175,7 +175,7 @@ describe('serving the client', () => {
   afterAll(() => rm(clientDir, { recursive: true }));
 
   it('serves files, falls back to index.html and leaves /api alone', async () => {
-    app = createWalletApp({ clientDir });
+    app = await createTestApp({ clientDir });
     expect((await request(app).get('/app.js').expect(200)).headers['content-type']).toContain('javascript');
     expect((await request(app).get('/?user=u2').expect(200)).text).toContain('Wallet');
     expect((await request(app).get('/some/page').expect(200)).text).toContain('Wallet');

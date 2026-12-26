@@ -4,12 +4,12 @@ import { join } from 'node:path';
 import type { Express } from 'express';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createWalletApp } from '../../server/src/createWalletApp';
+import { createTestApp } from '../support/walletApp.ts';
 import { expectError, expectSafeJson, getHistory, getUsers, send, transfer } from './support';
 
 let app: Express;
-beforeEach(() => {
-  app = createWalletApp();
+beforeEach(async () => {
+  app = await createTestApp();
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -27,7 +27,7 @@ describe('GET /api/users', () => {
 
   it('gives each app its own wallet', async () => {
     expect((await send(app, transfer('u1', 'u2', 10))).status).toBe(201);
-    expect((await getUsers(createWalletApp()))[0]?.balance).toBe(1000);
+    expect((await getUsers(await createTestApp()))[0]?.balance).toBe(1000);
   });
 });
 
@@ -96,7 +96,7 @@ describe('unknown routes', () => {
     const clientDir = await mkdtemp(join(tmpdir(), 'wallet-client-'));
     try {
       await writeFile(join(clientDir, 'index.html'), '<!doctype html><title>Wallet</title>');
-      const withClient = createWalletApp({ clientDir });
+      const withClient = await createTestApp({ clientDir });
       const page = await request(withClient).get('/?user=u2').expect(200);
       expect(page.text).toContain('<title>Wallet</title>');
       expectError(await request(withClient).get('/api/nope'), 404, 'NOT_FOUND');

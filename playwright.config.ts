@@ -1,18 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
-const PORT = 4310;
-
+/** Each test starts its own server on the built client, so run this through `npm run test:e2e`. */
 export default defineConfig({
   testDir: './tests/e2e',
-  fullyParallel: false,
-  workers: 1,
+  workers: process.env.CI ? 2 : 1,
+  forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
-  use: { baseURL: `http://localhost:${PORT}`, channel: 'chrome', trace: 'retain-on-failure' },
-  webServer: {
-    command: 'npm run build && npm start',
-    url: `http://localhost:${PORT}/api/users`,
-    env: { PORT: String(PORT) },
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  use: { channel: 'chrome', trace: 'retain-on-failure' },
 });

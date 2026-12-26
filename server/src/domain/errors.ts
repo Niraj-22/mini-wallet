@@ -10,3 +10,5 @@ export class WalletError extends Error {
     this.code = code;
   }
 }
+
+export const userNotFound = () => new WalletError('USER_NOT_FOUND', 'User not found.');

@@ -45,6 +45,8 @@ export type ApiErrorCode =
   | 'USER_NOT_FOUND'
   | 'INSUFFICIENT_BALANCE'
   | 'NOT_FOUND'
+  | 'TOO_MANY_REQUESTS'
+  | 'SERVICE_UNAVAILABLE'
   | 'INTERNAL_ERROR';
 
 export interface ApiErrorDto {

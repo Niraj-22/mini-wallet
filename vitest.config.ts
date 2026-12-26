@@ -11,7 +11,7 @@ const shared = {
 export default defineConfig({
   test: {
     projects: [
-      { ...shared, test: { name: 'server', environment: 'node', include: ['tests/{unit,api}/**/*.test.ts'] } },
+      { ...shared, test: { name: 'server', environment: 'node', include: ['tests/{unit,application,api}/**/*.test.ts'] } },
       {
         ...shared,
         test: {

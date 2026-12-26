@@ -1,32 +1,40 @@
 import express, { Router, type RequestHandler } from 'express';
 import { IDEMPOTENCY_KEY_HEADER, IDEMPOTENCY_REPLAYED_HEADER } from '../../../../shared/contracts.ts';
 import type { IdempotentExecutor } from '../../application/idempotentExecutor.ts';
+import type { StoredResponse, WalletTransaction } from '../../application/ports.ts';
 import type { TransferCommand, TransferMoney } from '../../application/transferMoney.ts';
 import { HttpError, toErrorResponse } from '../errorMapper.ts';
 import { presentTransfer } from '../presenters.ts';
 
-/** The body is kept as text, so a replay is identical to the first response. */
-export interface StoredResponse {
-  readonly status: number;
-  readonly body: string;
-}
-
 const parseJson = express.json({ limit: '10kb' });
 
-export function transfersRouter(transferMoney: TransferMoney, idempotent: IdempotentExecutor<StoredResponse>): Router {
+export function transfersRouter(transferMoney: TransferMoney, idempotent: IdempotentExecutor): Router {
   const router = Router();
 
-  router.post('/', requireIdempotencyKey, readBody, (req, res) => {
-    // Atomic: everything from the key lookup to storing the response is synchronous.
-    const { result, replayed } = idempotent.execute(res.locals.idempotencyKey, () =>
-      respondTo(() => {
-        if (res.locals.bodyError) throw res.locals.bodyError;
-        return transferMoney.execute(parseCommand(req.body));
-      }),
+  router.post('/', requireIdempotencyKey, readBody, async (req, res) => {
+    const { response, replayed } = await idempotent.execute(res.locals.idempotencyKey, (transaction) =>
+      respondTo(transaction, req.body, res.locals.bodyError),
     );
     if (replayed) res.set(IDEMPOTENCY_REPLAYED_HEADER, 'true');
-    res.status(result.status).type('json').send(result.body);
+    res.status(response.status).type('json').send(response.body);
   });
+
+  /** Turns expected failures into final responses. Unexpected ones are rethrown, so the key stays unused. */
+  async function respondTo(
+    transaction: WalletTransaction,
+    body: unknown,
+    bodyError: unknown,
+  ): Promise<StoredResponse> {
+    try {
+      if (bodyError) throw bodyError;
+      const transfer = await transferMoney.execute(transaction, parseCommand(body));
+      return { status: 201, body: JSON.stringify(presentTransfer(transfer)) };
+    } catch (error) {
+      const { status, body: errorBody } = toErrorResponse(error);
+      if (status >= 500) throw error;
+      return { status, body: JSON.stringify(errorBody) };
+    }
+  }
 
   return router;
 }
@@ -52,17 +60,6 @@ const readBody: RequestHandler = (req, res, next) => {
     next();
   });
 };
-
-/** Turns expected failures into final responses. Unexpected ones are rethrown, so the key stays unused. */
-function respondTo(transfer: () => ReturnType<TransferMoney['execute']>): StoredResponse {
-  try {
-    return { status: 201, body: JSON.stringify(presentTransfer(transfer())) };
-  } catch (error) {
-    const { status, body } = toErrorResponse(error);
-    if (status >= 500) throw error;
-    return { status, body: JSON.stringify(body) };
-  }
-}
 
 function parseCommand(body: unknown): TransferCommand {
   if (typeof body === 'object' && body !== null && !Array.isArray(body)) {

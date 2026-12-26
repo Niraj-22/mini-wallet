@@ -1,0 +1,20 @@
+# Local Postgres for development and tests. Port 5433 avoids clashing with an installed Postgres.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: wallet
+      POSTGRES_PASSWORD: wallet
+      POSTGRES_DB: wallet
+    command: postgres -c max_connections=300
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - wallet-data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U wallet
+      interval: 1s
+      retries: 30
+
+volumes:
+  wallet-data:
